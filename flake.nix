@@ -14,6 +14,7 @@
     nix-cachyos-kernel.url = "github:xddxdd/nix-cachyos-kernel/release";
     nixsecauditor.url = "github:unnamed-systems/nixsecauditor";
     lazyvim.url = "github:pfassina/lazyvim-nix";
+    linuxtoys.url = "github:psygreg/linuxtoys";
 
     nix-snapd = {
       url = "github:nix-community/nix-snapd";
@@ -60,7 +61,7 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    
+
     chaotic.url = "github:chaotic-cx/nyx/nyxpkgs-unstable";
     nix-flatpak.url = "github:gmodena/nix-flatpak";
     nixowos.url = "github:yunfachi/nixowos";
@@ -75,7 +76,7 @@
 
   outputs = inputs@{ flake-parts, nixpkgs, nixpkgs-unstable, mcp-nixos, nix-cachyos-kernel, self, nixsecauditor, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
-      
+
       systems = [ "x86_64-linux" ];
 
       imports = [
@@ -90,8 +91,8 @@
         _module.args.unstable = import nixpkgs-unstable {
           inherit system;
           config.allowUnfree = true;
-        };       
-        devShells.default = 
+        };
+        devShells.default =
           let
             makeDevshell = import "${inputs.devshell}/modules" pkgs;
             mkShell = config: (makeDevshell {
@@ -113,9 +114,9 @@
               };
             };
             commands = [
-              { package = pkgs.deadnix; } 
-              { package = pkgs.statix; }   
-              { package = pkgs.ripsecrets; } 
+              { package = pkgs.deadnix; }
+              { package = pkgs.statix; }
+              { package = pkgs.ripsecrets; }
             ];
             motd = ''
               {202}🔨 Bem-vindo ao Shell de Desenvolvimento Darkflake ❄️
@@ -123,12 +124,12 @@
           };
 
         checks.pre-commit-check = inputs.pre-commit-hooks.lib.${system}.run {
-          package = pkgs.pre-commit; 
+          package = pkgs.pre-commit;
           hooks = {
             check-json.enable = true;
-            detect-private-keys.enable = true; 
+            detect-private-keys.enable = true;
             check-yaml.enable = true;
-            ripsecrets.enable = true;          
+            ripsecrets.enable = true;
           };
           src = ./.;
         };
@@ -137,11 +138,11 @@
           build.check = true;
           programs = {
             deadnix.enable = true;
-            nixfmt-rfc-style.enable = true; 
+            nixfmt-rfc-style.enable = true;
             statix.enable = true;
           };
         };
-      }; 
+      };
 
       flake = {
         nixosConfigurations."Darkflake" = nixpkgs.lib.nixosSystem {
@@ -153,14 +154,14 @@
               config.allowUnfree = true;
             };
           };
-          
+
           modules = [
-            { 
+            {
               nixpkgs.hostPlatform = "x86_64-linux";
               nixpkgs.buildPlatform = "x86_64-linux";
             }
             ./configuration.nix
-            
+
             inputs.nix-snapd.nixosModules.default
             {
               services.snap.enable = true;
@@ -171,17 +172,23 @@
             inputs.nix-flatpak.nixosModules.nix-flatpak
             inputs.lanzaboote.nixosModules.lanzaboote
             inputs.nixowos.nixosModules.default
-            inputs.sops-nix.nixosModules.sops 
+            inputs.sops-nix.nixosModules.sops
             inputs.nur.modules.nixos.default
             inputs.nixos-hardware.nixosModules.common-cpu-intel
             inputs.nix-index-db.nixosModules.nix-index
             inputs.nixsecauditor.nixosModules.default
             inputs.preservation.nixosModules.preservation
             inputs.disko.nixosModules.disko
+
+            inputs.linuxtoys.nixosModules.default
             {
-              nixpkgs.overlays = [ 
-                mcp-nixos.overlays.default 
-                nix-cachyos-kernel.overlays.pinned 
+              programs.linuxtoys.enable = true;
+            }
+
+            {
+              nixpkgs.overlays = [
+                mcp-nixos.overlays.default
+                nix-cachyos-kernel.overlays.pinned
                 inputs.affinity-nix.overlays.default
               ];
             }
@@ -191,15 +198,15 @@
               home-manager.useGlobalPkgs = true;
               home-manager.backupFileExtension = "backup";
               home-manager.useUserPackages = true;
-              
-              home-manager.extraSpecialArgs = { 
+
+              home-manager.extraSpecialArgs = {
                 inherit inputs;
                 unstable = import nixpkgs-unstable {
                   system = "x86_64-linux";
                   config.allowUnfree = true;
                 };
               };
-              
+
               home-manager.users.davi = import ./home/davi/home.nix;
               home-manager.sharedModules = [
                 inputs.sops-nix.homeManagerModules.sops
